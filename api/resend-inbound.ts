@@ -1,4 +1,11 @@
 import { Resend } from 'resend'
+import {
+  buildInboundNotificationEmail,
+  isAllowedInboundRecipient,
+} from '../src/lib/inboundEmail.js'
+import { readRequestTextWithLimit } from '../src/lib/requestSecurity.js'
+
+const MAX_INBOUND_WEBHOOK_BYTES = 64 * 1024
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -79,14 +86,18 @@ export async function POST(request: Request): Promise<Response> {
       return jsonResponse({ ok: false, error: 'Faltan cabeceras de firma.' }, 400)
     }
 
-    // Se lee el cuerpo crudo para validar la firma Svix sin alteraciones.
-    const rawBody = await request.text()
+    // Se lee el cuerpo crudo con límite de tamaño para validar la firma Svix sin alteraciones.
+    const bodyResult = await readRequestTextWithLimit(request, MAX_INBOUND_WEBHOOK_BYTES)
+    if (!bodyResult.ok) {
+      return jsonResponse({ ok: false, error: bodyResult.error }, bodyResult.status)
+    }
+
     const resend = new Resend(env.apiKey)
 
     let event: ReturnType<Resend['webhooks']['verify']>
     try {
       event = resend.webhooks.verify({
-        payload: rawBody,
+        payload: bodyResult.text,
         headers: svixHeaders,
         webhookSecret: env.webhookSecret,
       })
@@ -99,12 +110,32 @@ export async function POST(request: Request): Promise<Response> {
       return jsonResponse({ ok: true, ignored: true }, 200)
     }
 
-    const { data, error } = await resend.emails.receiving.forward({
-      emailId: event.data.email_id,
-      to: [env.toEmail],
-      from: env.fromEmail,
-      passthrough: true,
-    })
+    // Los webhooks de Resend son globales para toda la cuenta: ignorar correos dirigidos a otros dominios.
+    if (!isAllowedInboundRecipient(event.data, env.fromEmail)) {
+      return jsonResponse({ ok: true, ignored: true, reason: 'recipient_mismatch' }, 200)
+    }
+
+    const { data: received, error: getError } = await resend.emails.receiving.get(
+      event.data.email_id
+    )
+
+    if (getError || !received) {
+      logSafeError('Error al obtener correo entrante', getError)
+      return jsonResponse({ ok: false, error: 'No se pudo obtener el correo entrante.' }, 502)
+    }
+
+    // Nunca reenviar HTML externo crudo: enviar notificación limpia en texto plano.
+    const notification = buildInboundNotificationEmail(
+      {
+        from: received.from || event.data.from,
+        to: received.to.length > 0 ? received.to : event.data.to,
+        subject: received.subject || event.data.subject,
+        text: received.text,
+      },
+      { fromEmail: env.fromEmail, toEmail: env.toEmail }
+    )
+
+    const { data, error } = await resend.emails.send(notification)
 
     if (error) {
       logSafeError('Error al reenviar correo entrante', error)

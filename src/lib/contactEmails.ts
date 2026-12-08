@@ -130,14 +130,20 @@ export function buildVisitorConfirmationEmail(
   }
 }
 
+export interface SendContactEmailsOptions {
+  enableConfirmation?: boolean
+}
+
 /**
- * Sends owner notification first. Confirmation runs only after owner success.
- * Confirmation failure does not fail the overall submission.
+ * Sends owner notification first. Confirmation runs only when explicitly
+ * enabled and after owner success. Confirmation failure does not fail the
+ * overall submission.
  */
 export async function sendContactEmails(
   data: ContactFormPayload,
   config: ContactEmailConfig,
-  sendEmail: EmailSender
+  sendEmail: EmailSender,
+  options: SendContactEmailsOptions = {}
 ): Promise<SendContactEmailsResult> {
   const ownerEmail = buildOwnerNotificationEmail(data, config)
   const ownerResult = await sendEmail(ownerEmail)
@@ -146,6 +152,15 @@ export async function sendContactEmails(
     return {
       ok: false,
       ownerSent: false,
+      confirmationSent: false,
+      confirmationFailed: false,
+    }
+  }
+
+  if (options.enableConfirmation !== true) {
+    return {
+      ok: true,
+      ownerSent: true,
       confirmationSent: false,
       confirmationFailed: false,
     }

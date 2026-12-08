@@ -60,7 +60,7 @@ describe('buildVisitorConfirmationEmail', () => {
 })
 
 describe('sendContactEmails', () => {
-  it('sends owner notification then visitor confirmation', async () => {
+  it('sends only owner notification by default (autoreply disabled)', async () => {
     const sent: OutboundEmail[] = []
     const sendEmail: EmailSender = async email => {
       sent.push(email)
@@ -68,6 +68,27 @@ describe('sendContactEmails', () => {
     }
 
     const result = await sendContactEmails(payload, config, sendEmail)
+
+    expect(result).toEqual({
+      ok: true,
+      ownerSent: true,
+      confirmationSent: false,
+      confirmationFailed: false,
+    })
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.to).toEqual([config.ownerEmail])
+  })
+
+  it('sends owner notification then visitor confirmation when enabled', async () => {
+    const sent: OutboundEmail[] = []
+    const sendEmail: EmailSender = async email => {
+      sent.push(email)
+      return { error: null }
+    }
+
+    const result = await sendContactEmails(payload, config, sendEmail, {
+      enableConfirmation: true,
+    })
 
     expect(result).toEqual({
       ok: true,
@@ -86,7 +107,9 @@ describe('sendContactEmails', () => {
       .fn<EmailSender>()
       .mockResolvedValueOnce({ error: { message: 'owner failed' } })
 
-    const result = await sendContactEmails(payload, config, sendEmail)
+    const result = await sendContactEmails(payload, config, sendEmail, {
+      enableConfirmation: true,
+    })
 
     expect(result.ok).toBe(false)
     expect(result.ownerSent).toBe(false)
@@ -100,7 +123,9 @@ describe('sendContactEmails', () => {
       .mockResolvedValueOnce({ error: null })
       .mockResolvedValueOnce({ error: { message: 'confirmation failed' } })
 
-    const result = await sendContactEmails(payload, config, sendEmail)
+    const result = await sendContactEmails(payload, config, sendEmail, {
+      enableConfirmation: true,
+    })
 
     expect(result).toEqual({
       ok: true,
@@ -118,7 +143,9 @@ describe('sendContactEmails', () => {
       return { error: null }
     }
 
-    await sendContactEmails(payload, config, sendEmail)
+    await sendContactEmails(payload, config, sendEmail, {
+      enableConfirmation: true,
+    })
 
     expect(sent[1]?.to).toEqual([payload.email])
     expect(sent[1]?.to).not.toContain(config.ownerEmail)
