@@ -119,8 +119,8 @@ const projectsEs: ProjectProps[] = [
     name: 'Cora Astrología Viva',
     summary:
       'Portal dedicado a la astrología y terapia holística. Refleja la esencia del servicio mediante una interfaz intuitiva que integra recursos educativos y agenda de sesiones.',
-    link: 'https://corastrologiaviva.netlify.app/',
-    code: 'https://github.com/pmg369/CoraAstrologiaViva',
+    link: 'https://cora-astrologia-viva.vercel.app/',
+    code: 'https://github.com/pablomg-dev/cora-astrologia-viva',
     image: corastroImage,
   },
 ]
@@ -225,8 +225,8 @@ const projectsEn: ProjectProps[] = [
     name: 'Cora Astrología Viva',
     summary:
       'Portal dedicated to astrology and holistic therapy. Reflects the essence of the practice through an intuitive interface integrating educational resources and session booking.',
-    link: 'https://corastrologiaviva.netlify.app/',
-    code: 'https://github.com/pmg369/CoraAstrologiaViva',
+    link: 'https://cora-astrologia-viva.vercel.app/',
+    code: 'https://github.com/pablomg-dev/cora-astrologia-viva',
     image: corastroImage,
   },
 ]
