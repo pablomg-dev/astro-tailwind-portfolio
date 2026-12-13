@@ -88,7 +88,7 @@ const projectsEs: ProjectProps[] = [
     name: 'Elizabeth Gilardini',
     summary:
       'Sitio personal para profesional de coaching y desarrollo personal. Un espacio dedicado a las constelaciones familiares y decodificación bioemocional para facilitar la sanación.',
-    link: 'https://elizabethgilardini.netlify.app/',
+    link: 'https://elizabethgilardini.vercel.app/',
     image: eliwebImage,
   },
   {
@@ -194,7 +194,7 @@ const projectsEn: ProjectProps[] = [
     name: 'Elizabeth Gilardini',
     summary:
       'Personal website for a coaching and personal development practitioner. A space dedicated to family constellations and bio-emotional decoding to support healing.',
-    link: 'https://elizabethgilardini.netlify.app/',
+    link: 'https://elizabethgilardini.vercel.app/',
     image: eliwebImage,
   },
   {
