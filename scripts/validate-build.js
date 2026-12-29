@@ -9,6 +9,7 @@ import { join } from 'path';
 
 const srcDir = join(process.cwd(), 'src');
 const rootDir = process.cwd();
+const astroBin = join(rootDir, 'node_modules', 'astro', 'astro.js');
 const tscBin = join(rootDir, 'node_modules', 'typescript', 'bin', 'tsc');
 const prettierBin = join(rootDir, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
 const eslintBin = join(rootDir, 'node_modules', 'eslint', 'bin', 'eslint.js');
@@ -95,17 +96,23 @@ function main() {
 
   checkFilesExist();
 
-  // Verificar TypeScript
+  // Verificar TypeScript (sincronizar tipos de Astro antes para entornos limpios como CI/Vercel)
   if (hasTypeScriptFiles(srcDir) && existsSync(tscBin)) {
+    if (existsSync(astroBin)) {
+      runNodeScript([astroBin, 'sync'], 'Sincronizando tipos de Astro');
+    }
     runNodeScript([tscBin, '--noEmit'], 'Verificando TypeScript');
   }
 
   // Verificar linting (si se instala ESLint)
   // checkESLint();
 
-  // Verificar Prettier (solo lectura, sin --write)
+  // Verificar Prettier (solo lectura, sin --write; end-of-line auto para Windows/Linux)
   if (existsSync(join(rootDir, '.prettierrc.mjs')) && existsSync(prettierBin)) {
-    runNodeScript([prettierBin, '--check', 'src/'], 'Verificando formato con Prettier');
+    runNodeScript(
+      [prettierBin, '--check', '--end-of-line', 'auto', 'src/'],
+      'Verificando formato con Prettier'
+    );
   }
 
   // Verificar optimización de imágenes
