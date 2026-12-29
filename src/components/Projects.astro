@@ -31,8 +31,10 @@ const { title, projects, viewProject, altPrefix = 'Proyecto' } = Astro.props
               alt={`${altPrefix} ${project.name} - ${project.summary.split('.')[0]}`}
               width={800}
               height={450}
-              widths={[320, 400, 640, 800]}
+              widths={[360, 540, 720]}
               sizes="(min-width: 768px) 348px, calc(100vw - 40px)"
+              format="webp"
+              quality={72}
               loading="lazy"
               fetchpriority="auto"
               decoding="async"

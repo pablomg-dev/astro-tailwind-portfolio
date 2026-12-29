@@ -9,6 +9,9 @@ export default defineConfig({
   site: siteUrl,
   // Static site; contact submissions are handled by the Vercel Function at /api/contact
   output: 'static',
+  build: {
+    inlineStylesheets: 'always',
+  },
   devToolbar: {
     enabled: false,
   },

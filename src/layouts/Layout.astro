@@ -1,8 +1,8 @@
 ---
 import { ViewTransitions } from 'astro:transitions'
 import Header from '@components/Header.astro'
-import '@fontsource/be-vietnam-pro'
-import '@fontsource-variable/gabarito'
+import '@fontsource/be-vietnam-pro/latin-400.css'
+import '@fontsource-variable/gabarito/wght.css'
 import Footer from '@components/Footer.astro'
 import ScrollToTop from '@components/ScrollToTop.astro'
 
@@ -80,9 +80,10 @@ const personSchema = JSON.stringify({
 
     <script is:inline type="application/ld+json" set:html={personSchema} />
 
-    <!-- Google Analytics (GA4) cargado después de la ruta crítica -->
+    <!-- Google Analytics (GA4) diferido hasta la primera interacción del usuario -->
     <script is:inline>
       const analyticsId = 'G-06GL1V332X'
+      const interactionEvents = ['pointerdown', 'keydown', 'scroll', 'touchstart']
       let analyticsLoaded = false
 
       function loadAnalytics() {
@@ -91,6 +92,10 @@ const personSchema = JSON.stringify({
         }
 
         analyticsLoaded = true
+        interactionEvents.forEach(eventName => {
+          window.removeEventListener(eventName, loadAnalytics)
+        })
+
         window.dataLayer = window.dataLayer || []
         function gtag() {
           window.dataLayer.push(arguments)
@@ -106,19 +111,9 @@ const personSchema = JSON.stringify({
         document.head.appendChild(script)
       }
 
-      function scheduleAnalytics() {
-        if (typeof window.requestIdleCallback === 'function') {
-          window.requestIdleCallback(loadAnalytics, { timeout: 3000 })
-        } else {
-          window.setTimeout(loadAnalytics, 2000)
-        }
-      }
-
-      if (document.readyState === 'complete') {
-        scheduleAnalytics()
-      } else {
-        window.addEventListener('load', scheduleAnalytics, { once: true })
-      }
+      interactionEvents.forEach(eventName => {
+        window.addEventListener(eventName, loadAnalytics, { once: true, passive: true })
+      })
 
       document.addEventListener('astro:page-load', () => {
         if (analyticsLoaded) {
