@@ -18,7 +18,7 @@ El objetivo del sitio es comunicar con claridad su propuesta de valor, exhibir c
 ## 2. Stack & Technologies
 
 * **Framework:** [Astro v4](https://astro.build/) (`output: "static"`).
-* **Hosting:** Vercel — sitio estático + Vercel Function en `/api/contact` (Node.js `24.x` vía `engines` en `package.json`).
+* **Hosting:** Vercel — sitio estático + Vercel Function en `/api/contact` (Node.js `26.x` vía `engines` en `package.json`).
 * **Estilos:** [Tailwind CSS v3](https://tailwindcss.com/) configurado mediante `@astrojs/tailwind`.
 * **Tipografías:**
  * Serif (Títulos / Acentos): `Gabarito Variable` (`@fontsource-variable/gabarito`).
@@ -73,7 +73,7 @@ El objetivo del sitio es comunicar con claridad su propuesta de valor, exhibir c
 │   └── contact.ts              # Vercel Function POST /api/contact (Resend)
 ├── .env.example                # Variables requeridas para Resend / contacto
 ├── astro.config.mjs            # Configuración de Astro (static)
-├── package.json                # Dependencias, scripts y engines Node 24.x
+├── package.json                # Dependencias, scripts y engines Node 26.x
 ├── tailwind.config.mjs         # Paleta de colores, sombras y tokens de diseño
 ├── tsconfig.json               # TypeScript del sitio (incluye api/ en include)
 ├── tsconfig.api.json           # Typecheck estricto NodeNext de api/ + helpers

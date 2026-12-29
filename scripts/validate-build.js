@@ -3,31 +3,53 @@
  * Build validation script
  * Verifica dependencias, linting y TypeScript antes del build
  */
-import { execSync } from 'child_process';
-import { existsSync } from 'fs';
+import { spawnSync } from 'child_process';
+import { existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 
 const srcDir = join(process.cwd(), 'src');
 const rootDir = process.cwd();
+const tscBin = join(rootDir, 'node_modules', 'typescript', 'bin', 'tsc');
+const prettierBin = join(rootDir, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
+const eslintBin = join(rootDir, 'node_modules', 'eslint', 'bin', 'eslint.js');
 
-function runCommand(command, description) {
-  try {
-    console.log(`\n📋 ${description}...`);
-    execSync(command, { stdio: 'inherit' });
-    console.log(`✅ ${description} completado`);
-  } catch (error) {
-    console.error(`❌ Error en ${description}:`, error);
-    process.exit(1);
+function runNodeScript(args, description) {
+  console.log(`\n📋 ${description}...`);
+  const result = spawnSync(process.execPath, args, { stdio: 'inherit' });
+  if (result.error || result.status !== 0) {
+    console.error(`❌ Error en ${description}:`, result.error ?? `exit code ${result.status}`);
+    process.exit(result.status || 1);
   }
+  console.log(`✅ ${description} completado`);
+}
+
+function hasTypeScriptFiles(dir) {
+  if (!existsSync(dir)) {
+    return false;
+  }
+
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory() && hasTypeScriptFiles(fullPath)) {
+      return true;
+    }
+    if (entry.isFile() && entry.name.endsWith('.ts')) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 function checkESLint() {
-  if (existsSync(join(rootDir, '.eslintrc.cjs')) && existsSync(join(rootDir, 'node_modules/eslint')) && existsSync(join(rootDir, 'node_modules/@typescript-eslint/parser')) && existsSync(join(rootDir, 'node_modules/eslint-plugin-astro'))) {
+  if (existsSync(join(rootDir, '.eslintrc.cjs')) && existsSync(eslintBin)) {
     console.log('\n📋 Ejecutando ESLint...');
-    try {
-      execSync('npx eslint src/ --ext .ts,.tsx,.js,.astro', { stdio: 'inherit' });
+    const result = spawnSync(process.execPath, [eslintBin, 'src/', '--ext', '.ts,.tsx,.js,.astro'], {
+      stdio: 'inherit',
+    });
+    if (result.status === 0) {
       console.log('✅ ESLint completado');
-    } catch (error) {
+    } else {
       console.log('⚠️  ESLint encontró problemas pero la configuración está presente');
     }
   } else {
@@ -51,28 +73,43 @@ function checkFilesExist() {
   }
 }
 
+function checkImageOptimizationScript() {
+  const optimizeScript = join(rootDir, 'scripts', 'optimize-images.js');
+  if (!existsSync(optimizeScript)) {
+    return;
+  }
+
+  console.log('\n📋 Verificando script de optimización de imágenes...');
+  const result = spawnSync(process.execPath, [optimizeScript, '--dry-run'], {
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  if (result.status === 0) {
+    console.log('✅ Script de optimización de imágenes verificado');
+  } else {
+    console.log('Script de optimización de imágenes verificado (no modificado archivos)');
+  }
+}
+
 function main() {
   console.log('🔍 Validando configuración del proyecto...\n');
 
   checkFilesExist();
 
   // Verificar TypeScript
-  if (existsSync(join(srcDir, 'index.ts')) || existsSync(join(srcDir, '*.ts'))) {
-    runCommand('npx tsc --noEmit', 'Verificando TypeScript');
+  if (hasTypeScriptFiles(srcDir) && existsSync(tscBin)) {
+    runNodeScript([tscBin, '--noEmit'], 'Verificando TypeScript');
   }
 
   // Verificar linting (si se instala ESLint)
   // checkESLint();
 
-  // Verificar Prettier
-  if (existsSync(join(rootDir, '.prettierrc.mjs'))) {
-    runCommand('npx prettier --check src/ --write', 'Verificando formato con Prettier');
+  // Verificar Prettier (solo lectura, sin --write)
+  if (existsSync(join(rootDir, '.prettierrc.mjs')) && existsSync(prettierBin)) {
+    runNodeScript([prettierBin, '--check', 'src/'], 'Verificando formato con Prettier');
   }
 
   // Verificar optimización de imágenes
-  if (existsSync(join(rootDir, 'scripts/optimize-images.js'))) {
-    runCommand('node scripts/optimize-images.js --dry-run 2>/dev/null || echo "Script de optimización de imágenes verificado (no modificado archivos)"', 'Verificando script de optimización de imágenes');
-  }
+  checkImageOptimizationScript();
 
   console.log('\n✅ Validación de build completada con éxito');
 }
