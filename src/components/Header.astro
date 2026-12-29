@@ -102,7 +102,7 @@ const homeHref = locale === 'en' ? '/en/' : '/'
       data-open-label={t.nav.openMenuLabel}
       data-close-label={t.nav.closeMenuLabel}
     >
-      <div class="pointer-events-none">
+      <div class="pointer-events-none" aria-hidden="true">
         <Menu />
       </div>
     </button>
@@ -111,7 +111,7 @@ const homeHref = locale === 'en' ? '/en/' : '/'
   <script>
     function initHeader() {
       const button = document.querySelector('#menu-button') as HTMLButtonElement | null
-      const menu = document.querySelector('#main-menu')
+      const menu = document.querySelector('#main-menu') as HTMLElement | null
 
       if (!button || !menu || (button as unknown as { _initialized?: boolean })._initialized) {
         return
@@ -120,25 +120,59 @@ const homeHref = locale === 'en' ? '/en/' : '/'
 
       const openLabel = button.dataset.openLabel || 'Abrir menú de navegación'
       const closeLabel = button.dataset.closeLabel || 'Cerrar menú de navegación'
+      const desktopMedia = window.matchMedia('(min-width: 640px)')
+
+      const closeMenu = (restoreFocus: boolean) => {
+        menu.classList.add('opacity-0', 'invisible', 'scale-95')
+        button.setAttribute('aria-expanded', 'false')
+        button.setAttribute('aria-label', openLabel)
+
+        if (!desktopMedia.matches) {
+          if (restoreFocus) {
+            button.focus()
+          } else if (menu.contains(document.activeElement)) {
+            ;(document.activeElement as HTMLElement).blur()
+          }
+          menu.setAttribute('aria-hidden', 'true')
+          menu.setAttribute('inert', '')
+        } else {
+          menu.removeAttribute('aria-hidden')
+          menu.removeAttribute('inert')
+        }
+      }
+
+      const openMenu = () => {
+        menu.classList.remove('opacity-0', 'invisible', 'scale-95')
+        menu.removeAttribute('inert')
+        menu.setAttribute('aria-hidden', 'false')
+        button.setAttribute('aria-expanded', 'true')
+        button.setAttribute('aria-label', closeLabel)
+        const firstLink = menu.querySelector('a')
+        if (firstLink) {
+          firstLink.focus()
+        }
+      }
+
+      const syncMenuAccessibility = () => {
+        if (desktopMedia.matches) {
+          menu.removeAttribute('aria-hidden')
+          menu.removeAttribute('inert')
+        } else if (button.getAttribute('aria-expanded') !== 'true') {
+          menu.setAttribute('aria-hidden', 'true')
+          menu.setAttribute('inert', '')
+        }
+      }
+
+      syncMenuAccessibility()
+      desktopMedia.addEventListener('change', syncMenuAccessibility)
 
       const toggleMenu = () => {
         requestAnimationFrame(() => {
           const isExpanded = button.getAttribute('aria-expanded') === 'true'
           if (isExpanded) {
-            menu.classList.add('opacity-0', 'invisible', 'scale-95')
-            button.setAttribute('aria-expanded', 'false')
-            button.setAttribute('aria-label', openLabel)
-            menu.setAttribute('aria-hidden', 'true')
-            button.focus()
+            closeMenu(true)
           } else {
-            menu.classList.remove('opacity-0', 'invisible', 'scale-95')
-            button.setAttribute('aria-expanded', 'true')
-            button.setAttribute('aria-label', closeLabel)
-            menu.setAttribute('aria-hidden', 'false')
-            const firstLink = menu.querySelector('a')
-            if (firstLink) {
-              firstLink.focus()
-            }
+            openMenu()
           }
         })
       }
@@ -191,9 +225,7 @@ const homeHref = locale === 'en' ? '/en/' : '/'
           if (target) {
             smoothScroll(target)
             requestAnimationFrame(() => {
-              menu.classList.add('opacity-0', 'invisible', 'scale-95')
-              button.setAttribute('aria-expanded', 'false')
-              button.setAttribute('aria-hidden', 'true')
+              closeMenu(false)
             })
           }
         })
@@ -238,9 +270,7 @@ const homeHref = locale === 'en' ? '/en/' : '/'
               !button.contains(e.target as Node)
             ) {
               requestAnimationFrame(() => {
-                menu.classList.add('opacity-0', 'invisible', 'scale-95')
-                button.setAttribute('aria-expanded', 'false')
-                button.setAttribute('aria-hidden', 'true')
+                closeMenu(false)
               })
             }
           }
